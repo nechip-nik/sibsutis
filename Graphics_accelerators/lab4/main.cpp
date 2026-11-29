@@ -6,7 +6,6 @@
 #include <algorithm>
 #include <omp.h>
 
-// Структура для хранения матрицы в формате CSR
 struct CSR {
     size_t n;                   // Размерность матрицы (n x n)
     size_t nnz;                 // Количество ненулевых элементов
@@ -63,7 +62,6 @@ void spmv_csr_omp(const CSR& A, const std::vector<double>& x, std::vector<double
         double s0 = 0.0, s1 = 0.0, s2 = 0.0, s3 = 0.0;
         size_t j = start;
         
-        // Префетчинг первых элементов строки
         for (size_t k = start; k < start + 16 && k < end; ++k) {
             __builtin_prefetch(&x[A.col_idx[k]], 0, 1);
         }
@@ -121,6 +119,7 @@ double check_error(const std::vector<double>& y1, const std::vector<double>& y2)
 }
 
 int main(int argc, char** argv) {
+    std::cout << "OpenMP threads = " << omp_get_max_threads() << std::endl;
     size_t n = 1000000;    
     size_t nnz_per_row = 64; 
     
@@ -136,22 +135,21 @@ int main(int argc, char** argv) {
     std::vector<double> y_unroll(n, 0.0);
     std::vector<double> y_omp(n, 0.0);
 
-    // 1. Наивная (эталон)
+    // 1. Наивная
     auto t1 = std::chrono::high_resolution_clock::now();
     spmv_csr_naive(A, x, y_naive);
     auto t2 = std::chrono::high_resolution_clock::now();
     
     // 2. Unroll
-    auto t3 = std::chrono::high_resolution_clock::now();
-    spmv_csr_unroll(A, x, y_unroll);
-    auto t4 = std::chrono::high_resolution_clock::now();
+    // auto t3 = std::chrono::high_resolution_clock::now();
+    // spmv_csr_unroll(A, x, y_unroll);
+    // auto t4 = std::chrono::high_resolution_clock::now();
     
     // 3. OpenMP
     auto t5 = std::chrono::high_resolution_clock::now();
     spmv_csr_omp(A, x, y_omp);
     auto t6 = std::chrono::high_resolution_clock::now();
 
-    // Проверка корректности
     double err1 = check_error(y_naive, y_unroll);
     double err2 = check_error(y_naive, y_omp);
     if (err1 > 1e-9 || err2 > 1e-9) {
@@ -160,7 +158,6 @@ int main(int argc, char** argv) {
         std::cout << "Correctness: OK\n";
     }
 
-    // Вывод результатов
     auto ms = [](auto start, auto end) {
         return std::chrono::duration<double, std::milli>(end - start).count();
     };
@@ -171,7 +168,7 @@ int main(int argc, char** argv) {
 
     std::cout << "\n--- Results ---\n";
     std::cout << "naive      " << t_naive  << " ms\n";
-    std::cout << "unroll     " << t_unroll << " ms  (x" << t_naive/t_unroll << " vs naive)\n";
+    // std::cout << "unroll     " << t_unroll << " ms  (x" << t_naive/t_unroll << " vs naive)\n";
     std::cout << "omp        " << t_omp    << " ms  (x" << t_naive/t_omp    << " vs naive)\n";
 
     return 0;
