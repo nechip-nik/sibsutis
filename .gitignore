@@ -3,3 +3,9 @@ rgr/minikube-linux-amd64
 *.exe
 *.iso
 *.bin
+*.png
+*.wav
+*.out
+*.o
+build
+venv
