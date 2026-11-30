@@ -1,15 +1,15 @@
 #include <stdio.h>
-#include <limits.h>
 #include <stdbool.h>
+#include <limits.h>
 
-#define INF INT_MAX
-#define MAX_V 1000
+#define V 5
+#define INF 99999
 
-// Поиск вершины с минимальным расстоянием среди непосещённых
-int minDistance(int dist[], bool visited[], int V) {
+int minDistance(int dist[], bool sptSet[]) {
     int min = INF, min_index = -1;
+
     for (int v = 0; v < V; v++) {
-        if (!visited[v] && dist[v] <= min) {
+        if (sptSet[v] == false && dist[v] <= min) {
             min = dist[v];
             min_index = v;
         }
@@ -17,66 +17,61 @@ int minDistance(int dist[], bool visited[], int V) {
     return min_index;
 }
 
-// Вывод результата
-void printSolution(int dist[], int V) {
-    printf("Вершина \t Расстояние от источника\n");
+void printSolution(int dist[]) {
+    printf("Вершина \t Расстояние до вершины\n");
     for (int i = 0; i < V; i++) {
         if (dist[i] == INF)
-            printf("%d \t\t недостижима\n", i);
+            printf("%d \t\t %s\n", i, "Недостижима");
         else
             printf("%d \t\t %d\n", i, dist[i]);
     }
 }
 
-// Алгоритм Дейкстры (матрица смежности)
-void dijkstra(int graph[MAX_V][MAX_V], int src, int V) {
-    int dist[MAX_V];      // кратчайшие расстояния
-    bool visited[MAX_V];  // посещённые вершины
+void dijkstra(int graph[V][V], int src) {
+    int dist[V];
+    bool sptSet[V];
 
-    // Инициализация
     for (int i = 0; i < V; i++) {
         dist[i] = INF;
-        visited[i] = false;
+        sptSet[i] = false;
     }
+
     dist[src] = 0;
 
-    // Основной цикл
     for (int count = 0; count < V - 1; count++) {
-        int u = minDistance(dist, visited, V);
-        if (u == -1) break; // оставшиеся вершины недостижимы
-        visited[u] = true;
+        int u = minDistance(dist, sptSet);
 
-        // Обновление расстояний соседей
+        if (u == -1) break;
+
+        sptSet[u] = true;
+
         for (int v = 0; v < V; v++) {
-            if (!visited[v] && graph[u][v] && dist[u] != INF
-                && dist[u] + graph[u][v] < dist[v]) {
+            if (!sptSet[v] && graph[u][v] != INF && dist[u] != INF && 
+                dist[u] + graph[u][v] < dist[v]) {
                 dist[v] = dist[u] + graph[u][v];
             }
         }
     }
 
-    printSolution(dist, V);
+    printSolution(dist);
 }
 
 int main() {
-    int V = 9;
-    int graph[MAX_V][MAX_V] = {
-        {0, 4, 0, 0, 0, 0, 0, 8, 0},
-        {4, 0, 8, 0, 0, 0, 0, 11, 0},
-        {0, 8, 0, 7, 0, 4, 0, 0, 2},
-        {0, 0, 7, 0, 9, 14, 0, 0, 0},
-        {0, 0, 0, 9, 0, 10, 0, 0, 0},
-        {0, 0, 4, 14, 10, 0, 2, 0, 0},
-        {0, 0, 0, 0, 0, 2, 0, 1, 6},
-        {8, 11, 0, 0, 0, 0, 1, 0, 7},
-        {0, 0, 2, 0, 0, 0, 6, 7, 0}
+    int graph[V][V] = {
+        { 0,   25,  15,   7,   2 },
+        { 25,   0,   6, INF, INF },
+        { 15,   6,   0,   4, INF },
+        {  7, INF,   4,   0,   3 },
+        {  2, INF, INF,   3,   0 }
     };
 
-    dijkstra(graph, 0, V);
+    printf("Алгоритм Дейкстры.\n\n");
+    dijkstra(graph, 0);
+
     return 0;
 }
-дейкстра на куче 
+// дейкстра на куче 
 
-форд-беллман(взешаный граф) от основный вершины 
+// форд-беллман(взешаный граф) от основный вершины 
 
-заливка bfs обход в ширину релаксация 
+// заливка bfs обход в ширину релаксация 
