@@ -17,23 +17,37 @@ int minDistance(int dist[], bool sptSet[]) {
     return min_index;
 }
 
-void printSolution(int dist[]) {
-    printf("Вершина \t Расстояние до вершины\n");
+void printPath(int parent[], int j) {
+    if (parent[j] == -1) {
+        printf("%d ", j);
+        return;
+    }
+    printPath(parent, parent[j]);
+    printf("-> %d ", j);
+}
+
+void printSolution(int dist[], int parent[], int src) {
+    printf("Вершина \t Расстояние \t Путь\n");
     for (int i = 0; i < V; i++) {
-        if (dist[i] == INF)
+        if (dist[i] == INF) {
             printf("%d \t\t %s\n", i, "Недостижима");
-        else
-            printf("%d \t\t %d\n", i, dist[i]);
+        } else {
+            printf("%d \t\t %d \t\t ", i, dist[i]);
+            printPath(parent, i);
+            printf("\n");
+        }
     }
 }
 
 void dijkstra(int graph[V][V], int src) {
     int dist[V];
     bool sptSet[V];
+    int parent[V];
 
     for (int i = 0; i < V; i++) {
         dist[i] = INF;
         sptSet[i] = false;
+        parent[i] = -1;
     }
 
     dist[src] = 0;
@@ -49,11 +63,12 @@ void dijkstra(int graph[V][V], int src) {
             if (!sptSet[v] && graph[u][v] != INF && dist[u] != INF && 
                 dist[u] + graph[u][v] < dist[v]) {
                 dist[v] = dist[u] + graph[u][v];
+                parent[v] = u;
             }
         }
     }
 
-    printSolution(dist);
+    printSolution(dist, parent, src);
 }
 
 int main() {
@@ -70,8 +85,3 @@ int main() {
 
     return 0;
 }
-// дейкстра на куче 
-
-// форд-беллман(взешаный граф) от основный вершины 
-
-// заливка bfs обход в ширину релаксация 

@@ -13,11 +13,22 @@ void printDistances(int dist[], int step) {
     printf("\n");
 }
 
+void printPath(int parent[], int j) {
+    if (parent[j] == -1) {
+        printf("%d", j);
+        return;
+    }
+    printPath(parent, parent[j]);
+    printf(" -> %d", j);
+}
+
 void fordBellman(int graph[V][V], int src) {
     int dist[V];
+    int parent[V];
 
     for (int i = 0; i < V; i++) {
         dist[i] = INF;
+        parent[i] = -1;
     }
     dist[src] = 0;
 
@@ -28,20 +39,28 @@ void fordBellman(int graph[V][V], int src) {
         int updated = 0;
 
         int temp[V];
-        for (int i = 0; i < V; i++) temp[i] = dist[i];
+        int tempParent[V];
+        for (int i = 0; i < V; i++) {
+            temp[i] = dist[i];
+            tempParent[i] = parent[i];
+        }
 
         for (int j = 0; j < V; j++) {
             for (int i = 0; i < V; i++) {
                 if (graph[j][i] != INF && dist[j] != INF) {
                     if (dist[j] + graph[j][i] < temp[i]) {
                         temp[i] = dist[j] + graph[j][i];
+                        tempParent[i] = j;
                         updated = 1;
                     }
                 }
             }
         }
 
-        for (int i = 0; i < V; i++) dist[i] = temp[i];
+        for (int i = 0; i < V; i++) {
+            dist[i] = temp[i];
+            parent[i] = tempParent[i];
+        }
 
         printDistances(dist, k);
 
@@ -51,9 +70,16 @@ void fordBellman(int graph[V][V], int src) {
         }
     }
 
-    printf("\nИтоговые минимальные расстояния от вершины %d:\n", src);
+    printf("\nИтоговые результаты от вершины %d:\n", src);
+    printf("Вершина \t Расстояние \t Путь\n");
     for (int i = 0; i < V; i++) {
-        printf("До вершины %d: %d\n", i, dist[i]);
+        if (dist[i] == INF) {
+            printf("%d \t\t %s\n", i, "Недостижима");
+        } else {
+            printf("%d \t\t %d \t\t ", i, dist[i]);
+            printPath(parent, i);
+            printf("\n");
+        }
     }
 }
 

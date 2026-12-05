@@ -45,7 +45,6 @@ int main() {
     int p[] = {10, 20, 5, 4, 30, 6};
     int n = 5;
 
-    printf("Задание Б\n\n");
     matrixChainOrder(p, n);
 
     return 0;
