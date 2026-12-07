@@ -19,14 +19,15 @@ int minDistance(int dist[], bool sptSet[]) {
 
 void printPath(int parent[], int j) {
     if (parent[j] == -1) {
-        printf("%d ", j);
+        printf("%d", j);
         return;
     }
     printPath(parent, parent[j]);
-    printf("-> %d ", j);
+    printf(" -> %d", j);
 }
 
 void printSolution(int dist[], int parent[], int src) {
+    printf("\nИтоговые результаты от вершины %d:\n", src);
     printf("Вершина \t Расстояние \t Путь\n");
     for (int i = 0; i < V; i++) {
         if (dist[i] == INF) {
@@ -52,20 +53,40 @@ void dijkstra(int graph[V][V], int src) {
 
     dist[src] = 0;
 
+    printf("Инициализация (шаг 0): ");
+    for (int i = 0; i < V; i++) {
+        if (dist[i] == INF) printf("inf ");
+        else printf("%d ", dist[i]);
+    }
+    printf("\n");
+
     for (int count = 0; count < V - 1; count++) {
         int u = minDistance(dist, sptSet);
 
         if (u == -1) break;
 
         sptSet[u] = true;
+        printf("Шаг %d: выбрана вершина %d (D = %d)\n", count + 1, u, dist[u]);
 
         for (int v = 0; v < V; v++) {
             if (!sptSet[v] && graph[u][v] != INF && dist[u] != INF && 
                 dist[u] + graph[u][v] < dist[v]) {
+                int old = dist[v];
                 dist[v] = dist[u] + graph[u][v];
                 parent[v] = u;
+                printf("   обновлена вершина %d: ", v);
+                if (old == INF) printf("inf"); 
+                else printf("%d", old);
+                printf(" -> %d\n", dist[v]);        
             }
         }
+
+        printf("   Текущие расстояния: ");
+        for (int i = 0; i < V; i++) {
+            if (dist[i] == INF) printf("inf ");
+            else printf("%d ", dist[i]);
+        }
+        printf("\n\n");
     }
 
     printSolution(dist, parent, src);

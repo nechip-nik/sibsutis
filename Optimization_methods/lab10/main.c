@@ -1,7 +1,7 @@
 #include <stdio.h>
 #include <limits.h>
 
-#define V 5
+#define V 7
 #define INF 99999
 
 void printDistances(int dist[], int step) {

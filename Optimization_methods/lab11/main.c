@@ -1,8 +1,7 @@
 #include <stdio.h>
 #include <limits.h>
 
-#define N 5
-
+#define N 4
 void printOptimalParens(int bracket[N][N], int i, int j) {
     if (i == j) {
         printf("M%d", i + 1);
@@ -42,8 +41,8 @@ void matrixChainOrder(int p[], int n) {
 }
 
 int main() {
-    int p[] = {10, 20, 5, 4, 30, 6};
-    int n = 5;
+    int p[] = {10, 20, 50, 1, 100};
+    int n = 4;  
 
     matrixChainOrder(p, n);
 
