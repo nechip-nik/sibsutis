@@ -155,7 +155,7 @@ int main(void) {
     if (n <= 0) return 1;
 
     int source = 0;
-    int sink = 3;
+    int sink = 6;
 
     // --- Прогон 1: Форд–Фалкерсон (DFS) ---
     Graph g1;
