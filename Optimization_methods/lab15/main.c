@@ -1,154 +1,221 @@
 #include <stdio.h>
-#include <stdbool.h>
 #include <stdlib.h>
+#include <string.h>
 
-#define MAX_V 100
+#define SIZE 1000
+#define VERTICES (SIZE * SIZE)
+#define START 0
+#define TARGET (VERTICES - 1)
+#define GRID_COST 1
+#define INF (-1)
 
-// ---------- Структура графа ----------
+// ---------- Динамический массив рёбер ----------
 typedef struct {
-    int adj[MAX_V][MAX_V];
-    int n;
-} Graph;
+    int to;
+    int cost;
+} Edge;
+
+typedef struct {
+    Edge *data;
+    int size;
+    int capacity;
+} EdgeList;
+
+void initEdgeList(EdgeList *list) {
+    list->data = NULL;
+    list->size = 0;
+    list->capacity = 0;
+}
+
+void addEdge(EdgeList *list, int to, int cost) {
+    if (list->size == list->capacity) {
+        list->capacity = list->capacity ? list->capacity * 2 : 4;
+        list->data = realloc(list->data, list->capacity * sizeof(Edge));
+        if (!list->data) { perror("realloc"); exit(1); }
+    }
+    list->data[list->size].to = to;
+    list->data[list->size].cost = cost;
+    list->size++;
+}
+
+void freeEdgeList(EdgeList *list) {
+    free(list->data);
+}
 
 // ---------- Очередь для BFS ----------
 typedef struct {
-    int data[MAX_V];
-    int head, tail;
+    int *data;
+    int head;
+    int tail;
+    int capacity;
 } Queue;
 
-void initQueue(Queue *q) { q->head = 0; q->tail = 0; }
-bool isEmpty(Queue *q) { return q->head == q->tail; }
-void enqueue(Queue *q, int v) { q->data[q->tail++] = v; }
-int dequeue(Queue *q) { return q->data[q->head++]; }
+Queue* createQueue(int capacity) {
+    Queue *q = malloc(sizeof(Queue));
+    q->data = malloc(capacity * sizeof(int));
+    q->head = 0;
+    q->tail = 0;
+    q->capacity = capacity;
+    return q;
+}
 
-// ---------- Чтение матрицы смежности ----------
-int readMatrix(const char *filename, int matrix[MAX_V][MAX_V]) {
+void enqueue(Queue *q, int v) {
+    if (q->tail == q->capacity) {
+        q->capacity *= 2;
+        q->data = realloc(q->data, q->capacity * sizeof(int));
+    }
+    q->data[q->tail++] = v;
+}
+
+int dequeue(Queue *q) {
+    return q->data[q->head++];
+}
+
+int isEmptyQueue(Queue *q) {
+    return q->head == q->tail;
+}
+
+void freeQueue(Queue *q) {
+    free(q->data);
+    free(q);
+}
+
+// ---------- Чтение дополнительных рёбер ----------
+void readEdges(const char *filename, EdgeList **extraEdges) {
+    *extraEdges = calloc(VERTICES, sizeof(EdgeList));
+    if (!*extraEdges) { perror("calloc"); exit(1); }
+
+    for (int i = 0; i < VERTICES; i++) initEdgeList(&(*extraEdges)[i]);
+
     FILE *f = fopen(filename, "r");
-    if (!f) { perror("Не удалось открыть файл"); return -1; }
-    int n = 0;
-    char line[4096];
+    if (!f) { perror("Не удалось открыть edges.txt"); return; }
+
+    char line[256];
     while (fgets(line, sizeof(line), f)) {
-        int col = 0;
         char *p = line;
-        while (*p) {
-            while (*p == ' ' || *p == '\t') p++;
-            if (*p == '\n' || *p == '\0') break;
-            matrix[n][col++] = (int)strtol(p, &p, 10);
+        while (*p == ' ' || *p == '\t' || *p == '(') p++;
+        if (*p == '\n' || *p == '\0') continue;
+        int src, dst, cost;
+        if (sscanf(p, "%d,%d,%d", &src, &dst, &cost) == 3) {
+            if (src >= 0 && src < VERTICES) {
+                addEdge(&(*extraEdges)[src], dst, cost);
+            }
         }
-        n++;
     }
     fclose(f);
-    return n;
 }
 
-// ---------- Восстановление пути ----------
-void printPath(int parent[], int v) {
-    if (parent[v] == -1) { printf("%d", v); return; }
-    printPath(parent, parent[v]);
-    printf(" -> %d", v);
-}
+// ---------- Построение графа ----------
+void buildGraph(EdgeList **graph, EdgeList *extraEdges) {
+    for (int vertex = 0; vertex < VERTICES; vertex++) {
+        initEdgeList(&(*graph)[vertex]);
+        int row = vertex / SIZE;
+        int col = vertex % SIZE;
 
-// ---------- BFS из одной вершины ----------
-// Возвращает: dist[] — расстояния, parent[] — предки, order[] — порядок обхода
-void bfs(Graph *g, int src, int dist[], int parent[], int order[], int *order_len) {
-    bool visited[MAX_V] = {false};
-    Queue q;
-    initQueue(&q);
+        if (row > 0)        addEdge(&(*graph)[vertex], vertex - SIZE, GRID_COST);
+        if (row < SIZE - 1) addEdge(&(*graph)[vertex], vertex + SIZE, GRID_COST);
+        if (col > 0)        addEdge(&(*graph)[vertex], vertex - 1, GRID_COST);
+        if (col < SIZE - 1) addEdge(&(*graph)[vertex], vertex + 1, GRID_COST);
 
-    for (int i = 0; i < g->n; i++) { dist[i] = -1; parent[i] = -1; }
-
-    dist[src] = 0;
-    visited[src] = true;
-    enqueue(&q, src);
-    *order_len = 0;
-
-    while (!isEmpty(&q)) {
-        int u = dequeue(&q);
-        order[(*order_len)++] = u;
-
-        for (int v = 0; v < g->n; v++) {
-            if (g->adj[u][v] > 0 && !visited[v]) {
-                visited[v] = true;
-                dist[v] = dist[u] + 1;
-                parent[v] = u;
-                enqueue(&q, v);
-            }
+        for (int i = 0; i < extraEdges[vertex].size; i++) {
+            addEdge(&(*graph)[vertex],
+                    extraEdges[vertex].data[i].to,
+                    extraEdges[vertex].data[i].cost);
         }
     }
 }
 
-// ---------- Поиск компонент связности (для неориентированного графа) ----------
-int connectedComponents(Graph *g) {
-    bool visited[MAX_V] = {false};
-    int comp = 0;
+// ---------- BFS ----------
+// Возвращает стоимость пути или -1, если пути нет.
+// Путь сохраняется в pathOut (от START до TARGET), pathLenOut — длина.
+int bfs(EdgeList *graph, int **pathOut, int *pathLenOut) {
+    int *dist = malloc(VERTICES * sizeof(int));
+    int *prev = malloc(VERTICES * sizeof(int));
+    if (!dist || !prev) { perror("malloc"); exit(1); }
 
-    for (int s = 0; s < g->n; s++) {
-        if (visited[s]) continue;
-        comp++;
-        printf("Компонента %d: ", comp);
+    for (int i = 0; i < VERTICES; i++) {
+        dist[i] = INF;
+        prev[i] = -1;
+    }
 
-        Queue q;
-        initQueue(&q);
-        visited[s] = true;
-        enqueue(&q, s);
+    Queue *q = createQueue(16);
+    dist[START] = 0;
+    enqueue(q, START);
 
-        while (!isEmpty(&q)) {
-            int u = dequeue(&q);
-            printf("%d ", u);
-            for (int v = 0; v < g->n; v++) {
-                if (g->adj[u][v] > 0 && !visited[v]) {
-                    visited[v] = true;
-                    enqueue(&q, v);
-                }
+    while (!isEmptyQueue(q)) {
+        int u = dequeue(q);
+        if (u == TARGET) break;
+
+        for (int i = 0; i < graph[u].size; i++) {
+            int v = graph[u].data[i].to;
+            int cost = graph[u].data[i].cost;
+            if (dist[v] == INF) {
+                dist[v] = dist[u] + cost;
+                prev[v] = u;
+                enqueue(q, v);
             }
         }
-        printf("\n");
     }
-    return comp;
+
+    freeQueue(q);
+
+    if (dist[TARGET] == INF) {
+        free(dist); free(prev);
+        *pathOut = NULL;
+        *pathLenOut = 0;
+        return -1;
+    }
+
+    int *path = malloc(VERTICES * sizeof(int));
+    int len = 0;
+    int cur = TARGET;
+    while (cur != -1) {
+        path[len++] = cur;
+        if (cur == START) break;
+        cur = prev[cur];
+    }
+    for (int i = 0; i < len / 2; i++) {
+        int t = path[i]; path[i] = path[len - 1 - i]; path[len - 1 - i] = t;
+    }
+
+    int result = dist[TARGET];
+    free(dist); free(prev);
+    *pathOut = path;
+    *pathLenOut = len;
+    return result;
 }
 
 // ---------- main ----------
 int main(void) {
-    int matrix[MAX_V][MAX_V];
-    int n = readMatrix("adj_matrix_bfs.txt", matrix);
-    if (n <= 0) return 1;
+    EdgeList *extraEdges;
+    readEdges("edges.txt", &extraEdges);
 
-    Graph g;
-    g.n = n;
-    for (int i = 0; i < n; i++)
-        for (int j = 0; j < n; j++)
-            g.adj[i][j] = matrix[i][j];
+    EdgeList *graph = calloc(VERTICES, sizeof(EdgeList));
+    if (!graph) { perror("calloc"); return 1; }
 
-    int src = 0;
+    buildGraph(&graph, extraEdges);
 
-    int dist[MAX_V], parent[MAX_V], order[MAX_V], order_len;
+    int *path = NULL;
+    int pathLen = 0;
+    int cost = bfs(graph, &path, &pathLen);
 
-    printf("=== BFS из вершины %d ===\n\n", src);
-    bfs(&g, src, dist, parent, order, &order_len);
-
-    printf("Порядок обхода: ");
-    for (int i = 0; i < order_len; i++) {
-        if (i) printf(" -> ");
-        printf("%d", order[i]);
-    }
-    printf("\n\n");
-
-    printf("Расстояния и кратчайшие пути:\n");
-    printf("Вершина\tРасстояние\tПуть\n");
-    for (int i = 0; i < n; i++) {
-        if (dist[i] == -1) {
-            printf("%d\t\tНедостижима\n", i);
-        } else {
-            printf("%d\t\t%d\t\t", i, dist[i]);
-            printPath(parent, i);
-            printf("\n");
+    if (cost < 0) {
+        printf("Пути нет\n");
+    } else {
+        for (int i = 0; i < pathLen; i++) {
+            if (i) printf(" -> ");
+            printf("%d", path[i]);
         }
+        printf("\nСтоимость пути: %d\n", cost);
     }
 
-    // ---------- +4 балла: компоненты связности ----------
-    printf("\n=== Компоненты связности ===\n");
-    int comp = connectedComponents(&g);
-    printf("Всего компонент: %d\n", comp);
+    for (int i = 0; i < VERTICES; i++) {
+        freeEdgeList(&graph[i]);
+        freeEdgeList(&extraEdges[i]);
+    }
+    free(graph);
+    free(extraEdges);
+    free(path);
 
     return 0;
 }
